@@ -1,86 +1,139 @@
 package com.example.gestione_ordini.controller;
 
-import com.example.gestione_ordini.model.OrdineRequest;
-import com.example.gestione_ordini.model.OrdineResponse;
+import com.example.gestione_ordini.model.enums.Stato;
+import com.example.gestione_ordini.model.request.AggiornaStatoOrdineRequest;
+import com.example.gestione_ordini.model.request.OrdineRequest;
+import com.example.gestione_ordini.model.response.OrdineResponse;
 import com.example.gestione_ordini.service.OrdineService;
-import com.example.gestione_ordini.service.dto.OrdineRequestDto;
 import com.example.gestione_ordini.service.dto.StatisticheDTO;
-import com.example.gestione_ordini.service.mapper.MapperOrdineDto;
-import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import org.springframework.web.bind.annotation.RequestBody;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/v1")
+@RequestMapping("/api/ordini")
+@Tag(name = "Ordini", description = "Creazione, ricerca e aggiornamento dello stato degli ordini")
 public class GestioneOrdiniController {
 
-    private static final Logger log = LoggerFactory.getLogger(GestioneOrdiniController.class);
-    private final MapperOrdineDto mapperOrderDto;
     private final OrdineService service;
 
-    @PostMapping("/ordini")
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Crea un nuovo ordine", description = "Effettua validazione dei dati di input e " +
+            "prende in input tutti i dati tranne id, codiceOrdine, dataOrdine, " +
+            "totale e stato in quanto generati in automatico dall'applicazione.")
+    @ApiResponse(responseCode = "201", description = "Ordine creato!")
+    @ApiResponse(
+            responseCode = "400",
+            description = "Dati della richiesta non validi o JSON malformato",
+            content = @Content(
+                    mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class),
+                    examples = {
+                            @ExampleObject(
+                                    name = "ErroreValidazione",
+                                    summary = "Errore di validazione campi",
+                                    value = """
+                            {
+                              "type": "about.blank",
+                              "title": "Errore di validazione",
+                              "status": 400,
+                              "detail": "I dati inviati non hanno superato la validazione.",
+                              "instance": "/api/ordini",
+                              "timestamp": "2026-11-19T23:40:00Z",
+                              "errors": {
+                                "email": "L'indirizzo email non è nel formato corretto",
+                                "cap": "Il CAP deve avere un valore numerico di 5 cifre"
+                              }
+                            }
+                            """
+                            ),
+                            @ExampleObject(
+                                    name = "JsonMalformato",
+                                    summary = "Sintassi JSON errata",
+                                    value = """
+                            {
+                              "type": "about.blank",
+                              "title": "JSON non leggibile",
+                              "status": 400,
+                              "detail": "Il corpo della richiesta contiene sintassi JSON non valida.",
+                              "instance": "/api/ordini"
+                            }
+                            """
+                            )
+                    }
+            )
+    )
     public OrdineResponse createOrder(@Valid @RequestBody OrdineRequest order) {
-        OrdineRequestDto requestDto = mapperOrderDto.toRequestDto(order);
-        return service.createOrdine(requestDto);
+        return service.createOrdine(order);
     }
 
-    @GetMapping("/ordini/{id}")
-    public ResponseEntity<Object> getOrdineById(@Valid @PathVariable("id") String id) {
-
-        if (id == null || id.isBlank()) {
-            return ResponseEntity.badRequest().body("ID mancante");
-        }
-
-        UUID uuidRicercato;
-        try {
-            uuidRicercato = UUID.fromString(id);
-        } catch (IllegalArgumentException e){
-            return ResponseEntity.badRequest().body("Formato ID non valido");
-        }
-
-        OrdineRequestDto ordine = service.getOrdineById(uuidRicercato);
-
-        return ResponseEntity.ok().body(ordine);
+    @GetMapping("/{id}")
+    @Operation(summary = "Dettaglio di un ordine",
+            description = "Viene estratto l'ordine corrispondente all'id indicato.")
+    @ApiResponse(responseCode = "200", description = "Ordine trovato")
+    @ApiResponse(responseCode = "400", description = "id non valido",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Nessun ordine trovato con l'id fornito",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public OrdineResponse getOrdineById(@Valid @PathVariable("id") Long id) {
+        return service.getOrdineById(id);
     }
 
-    @GetMapping("/ordini")
-    public ResponseEntity<List<OrdineRequestDto>> getAllOrders(
-            @Valid @RequestParam(required = false) String stato
+    @GetMapping
+    @Operation(summary = "Lista degli ordini", description = "Può restituire: \n" +
+            "1) Una lista vuota se non sono presenti risultati; \n" +
+            "2) La lista di tutti gli ordini se il filtro 'stato' non è valorizzato; \n" +
+            "3) La lista degli ordini aventi lo stato indicato nell'apposito filtro.")
+    @ApiResponse(responseCode = "200", description = "Lista degli ordini")
+    @ApiResponse(responseCode = "400", description = "Stato non ammesso",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public List<OrdineResponse> getAllOrders(
+            @Valid @RequestParam(required = false) Stato stato
     ) {
-        List<OrdineRequestDto> orders = service.getOrders(stato);
-
-        return ResponseEntity.ok().body(orders);
+        return service.getOrders(stato);
     }
 
-    @PatchMapping("/ordini/{id}")
-    public ResponseEntity<Object> updateOrder(
-            @PathVariable("id") String id,
-            @Valid @RequestBody OrdineRequest orderRequest) {
-        UUID uuid;
-        try {
-            uuid = UUID.fromString(id);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body("Formato ID non valido");
-        }
-        OrdineRequestDto orderRequestDto = mapperOrderDto.toRequestDto(orderRequest);
-        OrdineResponse orderResponseDto = service.updateOrder(uuid, orderRequestDto);
+    @PatchMapping("/{id}/stato")
+    @Operation(summary = "Effettua l'aggiornamento dello stato di un ordine", description = "Cambi di stato ammessi: RICEVUTO → IN_LAVORAZIONE/ANNULLATO; "
+                    + "IN_LAVORAZIONE → SPEDITO/ANNULLATO. SPEDITO e ANNULLATO sono stati finali.")
+    @ApiResponse(responseCode = "200", description = "Stato aggiornato")
+    @ApiResponse(responseCode = "400", description = "id non numerico, oppure stato mancante o inesistente",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Ordine non trovato",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Transizione di stato non consentita",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public OrdineResponse updateOrder(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody AggiornaStatoOrdineRequest orderRequest) {
 
-        return ResponseEntity.ok().body(orderResponseDto);
+        return service.updateOrderStatus(id, orderRequest);
     }
 
-    @GetMapping("ordini/statistiche/stato")
-    public ResponseEntity<List<StatisticheDTO>> getStatistichePerStato(){
-        List<StatisticheDTO> statistiche = service.statistiche();
-
-        return ResponseEntity.ok().body(statistiche);
+    @GetMapping("/statistiche/stato")
+    @Operation(summary = "Numero di ordini per stato", description = "Conta gli ordini classificandoli per stato.")
+    @ApiResponse(responseCode = "200", description = "Lista di oggetti {stato, conteggio}")
+    public List<StatisticheDTO> getStatistichePerStato(){
+        return service.statistiche();
     }
 
 }

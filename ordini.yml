@@ -1,0 +1,503 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Generated server url"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Ordini",
+      "description": "Creazione, ricerca e aggiornamento dello stato degli ordini"
+    }
+  ],
+  "paths": {
+    "/api/ordini": {
+      "get": {
+        "tags": [
+          "Ordini"
+        ],
+        "summary": "Lista degli ordini",
+        "description": "Può restituire: \n1) Una lista vuota se non sono presenti risultati; \n2) La lista di tutti gli ordini se il filtro 'stato' non è valorizzato; \n3) La lista degli ordini aventi lo stato indicato nell'apposito filtro.",
+        "operationId": "getAllOrders",
+        "parameters": [
+          {
+            "name": "stato",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RICEVUTO",
+                "IN_LAVORAZIONE",
+                "SPEDITO",
+                "ANNULLATO"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista degli ordini",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrdineResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Stato non ammesso",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Ordini"
+        ],
+        "summary": "Crea un nuovo ordine",
+        "description": "Effettua validazione dei dati di input e prende in input tutti i dati tranne id, codiceOrdine, dataOrdine, totale e stato in quanto generati in automatico dall'applicazione.",
+        "operationId": "createOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrdineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Ordine creato!",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdineResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dati della richiesta non validi o JSON malformato",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "ErroreValidazione": {
+                    "summary": "Errore di validazione campi",
+                    "description": "ErroreValidazione",
+                    "value": {
+                      "type": "about.blank",
+                      "title": "Errore di validazione",
+                      "status": 400,
+                      "detail": "I dati inviati non hanno superato la validazione.",
+                      "instance": "/api/ordini",
+                      "timestamp": "2026-11-19T23:40:00Z",
+                      "errors": {
+                        "email": "L'indirizzo email non è nel formato corretto",
+                        "cap": "Il CAP deve avere un valore numerico di 5 cifre"
+                      }
+                    }
+                  },
+                  "JsonMalformato": {
+                    "summary": "Sintassi JSON errata",
+                    "description": "JsonMalformato",
+                    "value": {
+                      "type": "about.blank",
+                      "title": "JSON non leggibile",
+                      "status": 400,
+                      "detail": "Il corpo della richiesta contiene sintassi JSON non valida.",
+                      "instance": "/api/ordini"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ordini/{id}/stato": {
+      "patch": {
+        "tags": [
+          "Ordini"
+        ],
+        "summary": "Effettua l'aggiornamento dello stato di un ordine",
+        "description": "Cambi di stato ammessi: RICEVUTO → IN_LAVORAZIONE/ANNULLATO; IN_LAVORAZIONE → SPEDITO/ANNULLATO. SPEDITO e ANNULLATO sono stati finali.",
+        "operationId": "updateOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AggiornaStatoOrdineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Stato aggiornato",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdineResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "id non numerico, oppure stato mancante o inesistente",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordine non trovato",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Transizione di stato non consentita",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ordini/{id}": {
+      "get": {
+        "tags": [
+          "Ordini"
+        ],
+        "summary": "Dettaglio di un ordine",
+        "description": "Viene estratto l'ordine corrispondente all'id indicato.",
+        "operationId": "getOrdineById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ordine trovato",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdineResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "id non valido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nessun ordine trovato con l'id fornito",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ordini/statistiche/stato": {
+      "get": {
+        "tags": [
+          "Ordini"
+        ],
+        "summary": "Numero di ordini per stato",
+        "description": "Conta gli ordini classificandoli per stato.",
+        "operationId": "getStatistichePerStato",
+        "responses": {
+          "200": {
+            "description": "Lista di oggetti {stato, conteggio}",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StatisticheDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "OrdineRequest": {
+        "type": "object",
+        "properties": {
+          "nomeCliente": {
+            "type": "string",
+            "description": "Nome Cliente",
+            "example": "Stefano",
+            "maxLength": 50,
+            "minLength": 2
+          },
+          "cognomeCliente": {
+            "type": "string",
+            "description": "Cognome Cliente",
+            "example": "Bianchi",
+            "maxLength": 50,
+            "minLength": 2
+          },
+          "emailCliente": {
+            "type": "string",
+            "format": "email",
+            "description": "Email di contatto",
+            "example": "stefano.bianchi@abc.com",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "telefonoCliente": {
+            "type": "string",
+            "description": "Telefono",
+            "example": "02 80274568",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "indirizzoSpedizione": {
+            "type": "string",
+            "description": "Indirizzo",
+            "example": "Via Dei Tigli, 25",
+            "maxLength": 120,
+            "minLength": 5
+          },
+          "cittaSpedizione": {
+            "type": "string",
+            "description": "Città",
+            "example": "Milano",
+            "maxLength": 50,
+            "minLength": 2
+          },
+          "cap": {
+            "type": "string",
+            "description": "CAP",
+            "example": "20100",
+            "minLength": 1,
+            "pattern": "([0-9]{5})"
+          },
+          "prodotto": {
+            "type": "string",
+            "description": "Nome/descrizione prodotto",
+            "example": "Iphone 16",
+            "maxLength": 80,
+            "minLength": 2
+          },
+          "quantita": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Quantità ordinata",
+            "example": 2,
+            "maximum": 999,
+            "minimum": 1
+          },
+          "prezzoUnitario": {
+            "type": "number",
+            "format": "double",
+            "description": "Prezzo unitario",
+            "example": 558,
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "cap",
+          "cittaSpedizione",
+          "cognomeCliente",
+          "emailCliente",
+          "indirizzoSpedizione",
+          "nomeCliente",
+          "prezzoUnitario",
+          "prodotto",
+          "quantita"
+        ]
+      },
+      "ProblemDetail": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri"
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": {
+
+            }
+          }
+        }
+      },
+      "OrdineResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "codiceOrdine": {
+            "type": "string"
+          },
+          "dataOrdine": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nomeCliente": {
+            "type": "string"
+          },
+          "cognomeCliente": {
+            "type": "string"
+          },
+          "emailCliente": {
+            "type": "string"
+          },
+          "telefonoCliente": {
+            "type": "string"
+          },
+          "indirizzoSpedizione": {
+            "type": "string"
+          },
+          "cittaSpedizione": {
+            "type": "string"
+          },
+          "cap": {
+            "type": "string"
+          },
+          "prodotto": {
+            "type": "string"
+          },
+          "quantita": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "prezzoUnitario": {
+            "type": "number",
+            "format": "double"
+          },
+          "totale": {
+            "type": "number",
+            "format": "double"
+          },
+          "stato": {
+            "type": "string",
+            "enum": [
+              "RICEVUTO",
+              "IN_LAVORAZIONE",
+              "SPEDITO",
+              "ANNULLATO"
+            ]
+          }
+        }
+      },
+      "AggiornaStatoOrdineRequest": {
+        "type": "object",
+        "properties": {
+          "stato": {
+            "type": "string",
+            "enum": [
+              "RICEVUTO",
+              "IN_LAVORAZIONE",
+              "SPEDITO",
+              "ANNULLATO"
+            ]
+          }
+        },
+        "required": [
+          "stato"
+        ]
+      },
+      "StatisticheDTO": {
+        "type": "object",
+        "properties": {
+          "stato": {
+            "type": "string"
+          },
+          "conteggio": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,11 +1,15 @@
 package com.example.gestione_ordini.service;
 
 import com.example.gestione_ordini.exceptions.AppException;
-import com.example.gestione_ordini.model.OrdineResponse;
+import com.example.gestione_ordini.exceptions.ItemNotFoundException;
+import com.example.gestione_ordini.exceptions.ResourceConflictException;
+import com.example.gestione_ordini.mapper.OrdineMapper;
+import com.example.gestione_ordini.model.request.AggiornaStatoOrdineRequest;
+import com.example.gestione_ordini.model.request.OrdineRequest;
+import com.example.gestione_ordini.model.response.OrdineResponse;
 import com.example.gestione_ordini.model.enums.Stato;
 import com.example.gestione_ordini.repository.OrdineRepository;
 import com.example.gestione_ordini.repository.model.OrdineEntity;
-import com.example.gestione_ordini.service.dto.OrdineRequestDto;
 import com.example.gestione_ordini.service.dto.StatisticheDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,7 +18,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 
 import static com.example.gestione_ordini.model.enums.Stato.*;
 
@@ -24,7 +27,9 @@ import static com.example.gestione_ordini.model.enums.Stato.*;
 public class OrdineService {
     private final OrdineRepository ordineRepository;
 
-    public OrdineResponse createOrdine(OrdineRequestDto ordineRequestDto){
+    private final OrdineMapper ordineMapper;
+
+    public OrdineResponse createOrdine(OrdineRequest ordineRequestDto){
         OrdineEntity ordine = new OrdineEntity();
 
         ordine.setCodiceOrdine(generaCodiceOrdine());
@@ -42,53 +47,35 @@ public class OrdineService {
         ordine.setTotale(calcolaTotale(ordineRequestDto.getPrezzoUnitario(), ordineRequestDto.getQuantita()));
         ordine.setStato(RICEVUTO);
 
-        OrdineEntity ordineSalvato = ordineRepository.saveAndFlush(ordine);
-
-        return new OrdineResponse(
-                "Ordine salvato con successo",
-                ordineSalvato.getId(),
-                ordineSalvato.getCodiceOrdine(),
-                ordineSalvato.getDataOrdine(),
-                ordineSalvato.getTotale(),
-                ordineSalvato.getStato());
+        return ordineMapper.toResponse(ordineRepository.saveAndFlush(ordine));
     }
 
-    public OrdineRequestDto getOrdineById(UUID id) {
+    public OrdineResponse getOrdineById(Long id) {
         OrdineEntity ordineEntity = ordineRepository.findById(id)
-                .orElseThrow(() -> new AppException("Ordine " + id + " not found", HttpStatus.NOT_FOUND));
-        return convertToDto(ordineEntity);
+                .orElseThrow(() -> new ItemNotFoundException("Ordine " + id + " not found"));
+        return ordineMapper.toResponse(ordineEntity);
     }
 
-    public List<OrdineRequestDto> getOrders(String stato) {
+    public List<OrdineResponse> getOrders(Stato stato) {
         List<OrdineEntity> ordini;
 
-        if (stato == null || stato.isEmpty()) {
+        if (stato == null) {
             ordini = ordineRepository.findAll();
         } else {
             ordini = ordineRepository.findByStatus(stato);
         }
 
-        return ordini.stream()
-                .map(this::convertToDto)
-                .toList();
+        return ordineMapper.toDtoList(ordini);
     }
 
-    public OrdineResponse updateOrder(UUID id, OrdineRequestDto newOrder) {
-        return ordineRepository.findById(id).map(order -> {
+    public OrdineResponse updateOrderStatus(Long id, AggiornaStatoOrdineRequest newOrder) {
+        OrdineEntity order = findOrder(id);
 
-            verificaCambioStato(order.getStato(), newOrder.getStato());
+        verificaCambioStato(order.getStato(), newOrder.getStato());
 
-            order.setStato(newOrder.getStato());
-            ordineRepository.save(order);
+        order.setStato(newOrder.getStato());
 
-            return new OrdineResponse(
-                    "Ordine aggiornato con successo",
-                    order.getId(),
-                    order.getCodiceOrdine(),
-                    order.getDataOrdine(),
-                    order.getTotale(),
-                    order.getStato());
-        }).orElseThrow(() -> new AppException("Ordine " + id + " not found", HttpStatus.NOT_FOUND));
+        return ordineMapper.toResponse(ordineRepository.save(order));
     }
 
     public List<StatisticheDTO> statistiche() {
@@ -103,26 +90,6 @@ public class OrdineService {
         return java.util.UUID.randomUUID().toString().replace("-", "");
     }
 
-    private OrdineRequestDto convertToDto(OrdineEntity entity) {
-        OrdineRequestDto dto = new OrdineRequestDto();
-        dto.setId(entity.getId());
-        dto.setNomeCliente(entity.getNomeCliente());
-        dto.setCognomeCliente(entity.getCognomeCliente());
-        dto.setEmailCliente(entity.getEmailCliente());
-        dto.setTelefonoCliente(entity.getTelefonoCliente());
-        dto.setCittaSpedizione(entity.getCittaSpedizione());
-        dto.setCap(entity.getCap());
-        dto.setIndirizzoSpedizione(entity.getIndirizzoSpedizione());
-        dto.setCodiceOrdine(entity.getCodiceOrdine());
-        dto.setDataOrdine(entity.getDataOrdine());
-        dto.setStato(entity.getStato());
-        dto.setProdotto(entity.getProdotto());
-        dto.setPrezzoUnitario(entity.getPrezzoUnitario());
-        dto.setQuantita(entity.getQuantita());
-        dto.setTotale(entity.getTotale());
-        return dto;
-    }
-
     public void verificaCambioStato(Stato statoAttuale, Stato nuovoStato) {
         boolean transizioneValida = switch (statoAttuale) {
             case RICEVUTO         -> nuovoStato == IN_LAVORAZIONE || nuovoStato == ANNULLATO;
@@ -131,7 +98,12 @@ public class OrdineService {
         };
 
         if (!transizioneValida) {
-            throw new AppException("Transizione non consentita da " + statoAttuale + " a " + nuovoStato, HttpStatus.CONFLICT);
+            throw new ResourceConflictException("Transizione non consentita da " + statoAttuale + " a " + nuovoStato);
         }
+    }
+
+    private OrdineEntity findOrder(Long id) {
+        return ordineRepository.findById(id)
+                .orElseThrow(() -> new AppException("Ordine " + id + " not found", HttpStatus.NOT_FOUND));
     }
 }

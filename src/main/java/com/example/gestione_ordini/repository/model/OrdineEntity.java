@@ -42,6 +42,7 @@ public class OrdineEntity {
     private double prezzoUnitario;
     @Column(name = "totale")
     private double totale;
+    @Enumerated(EnumType.STRING)
     @Column(name = "stato")
     private Stato stato;
 }

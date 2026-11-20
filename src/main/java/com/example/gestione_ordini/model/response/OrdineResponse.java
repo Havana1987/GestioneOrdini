@@ -1,11 +1,12 @@
-package com.example.gestione_ordini.model;
+package com.example.gestione_ordini.model.response;
 
 import com.example.gestione_ordini.model.enums.Stato;
+import lombok.Data;
 
 import java.time.LocalDateTime;
 
+@Data
 public class OrdineResponse {
-    private String message;
     private Long id;
     private String codiceOrdine;
     private LocalDateTime dataOrdine;
@@ -21,14 +22,4 @@ public class OrdineResponse {
     private double prezzoUnitario;
     private double totale;
     private Stato stato;
-
-    public OrdineResponse(String message, Long id, String codiceOrdine, LocalDateTime data, double totale, Stato statoIniziale) {
-        this.message = message;
-        this.id = id;
-        this.codiceOrdine = codiceOrdine;
-        this.dataOrdine = data;
-        this.totale = totale;
-        this.stato = statoIniziale;
-    }
-
 }
