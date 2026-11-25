@@ -10,6 +10,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Positive;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestBody;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,6 +25,7 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
+@Validated
 @RequestMapping("/api/ordini")
 @Tag(name = "Ordini", description = "Creazione, ricerca e aggiornamento dello stato degli ordini")
 public class GestioneOrdiniController {
@@ -90,7 +93,7 @@ public class GestioneOrdiniController {
     @ApiResponse(responseCode = "404", description = "Nessun ordine trovato con l'id fornito",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
-    public OrdineResponse getOrdineById(@Valid @PathVariable("id") Long id) {
+    public OrdineResponse getOrdineById(@Valid @PathVariable("id") @Positive Long id) {
         return service.getOrdineById(id);
     }
 
@@ -123,7 +126,7 @@ public class GestioneOrdiniController {
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     public OrdineResponse updateOrder(
-            @PathVariable("id") Long id,
+            @PathVariable("id") @Positive Long id,
             @Valid @RequestBody AggiornaStatoOrdineRequest orderRequest) {
 
         return service.updateOrderStatus(id, orderRequest);

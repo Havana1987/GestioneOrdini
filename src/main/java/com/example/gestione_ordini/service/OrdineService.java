@@ -1,6 +1,5 @@
 package com.example.gestione_ordini.service;
 
-import com.example.gestione_ordini.exceptions.AppException;
 import com.example.gestione_ordini.exceptions.ItemNotFoundException;
 import com.example.gestione_ordini.exceptions.ResourceConflictException;
 import com.example.gestione_ordini.mapper.OrdineMapper;
@@ -13,10 +12,8 @@ import com.example.gestione_ordini.repository.model.OrdineEntity;
 import com.example.gestione_ordini.service.dto.StatisticheDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 import static com.example.gestione_ordini.model.enums.Stato.*;
@@ -30,24 +27,11 @@ public class OrdineService {
     private final OrdineMapper ordineMapper;
 
     public OrdineResponse createOrdine(OrdineRequest ordineRequestDto){
-        OrdineEntity ordine = new OrdineEntity();
-
+        OrdineEntity ordine = ordineMapper.toEntity(ordineRequestDto);
         ordine.setCodiceOrdine(generaCodiceOrdine());
-        ordine.setDataOrdine(LocalDateTime.now());
-        ordine.setNomeCliente(ordineRequestDto.getNomeCliente());
-        ordine.setCognomeCliente(ordineRequestDto.getCognomeCliente());
-        ordine.setEmailCliente(ordineRequestDto.getEmailCliente());
-        ordine.setTelefonoCliente(ordineRequestDto.getTelefonoCliente());
-        ordine.setIndirizzoSpedizione(ordineRequestDto.getIndirizzoSpedizione());
-        ordine.setCittaSpedizione(ordineRequestDto.getCittaSpedizione());
-        ordine.setCap(ordineRequestDto.getCap());
-        ordine.setProdotto(ordineRequestDto.getProdotto());
-        ordine.setQuantita(ordineRequestDto.getQuantita());
-        ordine.setPrezzoUnitario(ordineRequestDto.getPrezzoUnitario());
-        ordine.setTotale(calcolaTotale(ordineRequestDto.getPrezzoUnitario(), ordineRequestDto.getQuantita()));
-        ordine.setStato(RICEVUTO);
 
-        return ordineMapper.toResponse(ordineRepository.saveAndFlush(ordine));
+        OrdineEntity saved = ordineRepository.saveAndFlush(ordine);
+        return ordineMapper.toResponse(saved);
     }
 
     public OrdineResponse getOrdineById(Long id) {
@@ -104,6 +88,6 @@ public class OrdineService {
 
     private OrdineEntity findOrder(Long id) {
         return ordineRepository.findById(id)
-                .orElseThrow(() -> new AppException("Ordine " + id + " not found", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ItemNotFoundException("Ordine " + id + " not found"));
     }
 }

@@ -1,14 +1,16 @@
 package com.example.gestione_ordini.mapper;
 
+import com.example.gestione_ordini.model.request.OrdineRequest;
 import com.example.gestione_ordini.model.response.OrdineResponse;
 import com.example.gestione_ordini.repository.model.OrdineEntity;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingConstants;
+import org.mapstruct.*;
 
 import java.util.List;
+import java.time.LocalDateTime;
+import com.example.gestione_ordini.model.enums.Stato;
 
-@Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING,
+        imports = {LocalDateTime.class, Stato.class})
 public interface OrdineMapper {
 
     @Mapping(source = "id", target = "id")
@@ -29,5 +31,17 @@ public interface OrdineMapper {
     OrdineResponse toResponse(OrdineEntity entity);
 
     List<OrdineResponse> toDtoList(List<OrdineEntity> ordini);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "codiceOrdine", ignore = true)
+    @Mapping(target = "dataOrdine", expression = "java(LocalDateTime.now())")
+    @Mapping(target = "stato", expression = "java(Stato.RICEVUTO)")
+    @Mapping(target = "totale", ignore = true)
+    OrdineEntity toEntity(OrdineRequest dto);
+
+    @AfterMapping
+    default void calcolaCampiAggiuntivi(OrdineRequest dto, @MappingTarget OrdineEntity entity) {
+        entity.setTotale(dto.getPrezzoUnitario() * dto.getQuantita());
+    }
 
 }
