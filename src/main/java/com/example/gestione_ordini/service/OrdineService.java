@@ -2,18 +2,19 @@ package com.example.gestione_ordini.service;
 
 import com.example.gestione_ordini.exceptions.ItemNotFoundException;
 import com.example.gestione_ordini.exceptions.ResourceConflictException;
+import com.example.gestione_ordini.mapper.OrdineHistoryMapper;
 import com.example.gestione_ordini.mapper.OrdineMapper;
+import com.example.gestione_ordini.model.enums.Operazione;
 import com.example.gestione_ordini.model.request.AggiornaStatoOrdineRequest;
+import com.example.gestione_ordini.model.request.OrdineHistoryRequest;
 import com.example.gestione_ordini.model.request.OrdineRequest;
 import com.example.gestione_ordini.model.response.OrdineResponse;
 import com.example.gestione_ordini.model.enums.Stato;
 import com.example.gestione_ordini.repository.ClienteRepository;
+import com.example.gestione_ordini.repository.OrdineHistoryRepository;
 import com.example.gestione_ordini.repository.OrdineRepository;
 import com.example.gestione_ordini.repository.ProdottoRepository;
-import com.example.gestione_ordini.repository.model.ClienteEntity;
-import com.example.gestione_ordini.repository.model.OrdineEntity;
-import com.example.gestione_ordini.repository.model.ProdottoEntity;
-import com.example.gestione_ordini.repository.model.RigaOrdineEntity;
+import com.example.gestione_ordini.repository.model.*;
 import com.example.gestione_ordini.service.dto.ProdottoPerOrdineRequestDto;
 import com.example.gestione_ordini.service.dto.StatisticheDTO;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static com.example.gestione_ordini.model.enums.Stato.*;
@@ -35,7 +37,11 @@ public class OrdineService {
 
     private final ProdottoRepository prodottoRepository;
 
+    private final OrdineHistoryRepository ordineHistoryRepository;
+
     private final OrdineMapper ordineMapper;
+
+    private final OrdineHistoryMapper ordineHistoryMapper;
 
     @Transactional
     public OrdineResponse createOrdine(OrdineRequest ordineRequestDto){
@@ -69,6 +75,9 @@ public class OrdineService {
         ordine.setTotale(totaleOrdine);
 
         OrdineEntity saved = ordineRepository.saveAndFlush(ordine);
+
+        OrdineHistoryRequest storicoRequest = ordineHistoryRequest(saved.getId(), saved.getCodiceOrdine(), "", Operazione.CREAZIONE, null, null, "Creazione dell'ordine", LocalDateTime.now());
+        ordineHistoryRepository.save(ordineHistoryMapper.toOrdineHistory(storicoRequest));
         return ordineMapper.toResponse(saved);
     }
 
@@ -93,11 +102,20 @@ public class OrdineService {
     public OrdineResponse updateOrderStatus(Long id, AggiornaStatoOrdineRequest newOrder) {
         OrdineEntity order = findOrder(id);
 
+        Stato vecchioStato = order.getStato();
+
         verificaCambioStato(order.getStato(), newOrder.getStato());
 
         order.setStato(newOrder.getStato());
 
-        return ordineMapper.toResponse(ordineRepository.save(order));
+        OrdineResponse updatedOrder = ordineMapper.toResponse(ordineRepository.save(order));
+
+        String descrizione = "Modifica dello stato dell'ordine " + order.getCodiceOrdine() + " da " + vecchioStato + " a " + order.getStato();
+
+        OrdineHistoryRequest storicoRequest = ordineHistoryRequest(updatedOrder.getId(), updatedOrder.getCodiceOrdine(), "", !order.getStato().equals(ANNULLATO) ? Operazione.CAMBIO_STATO : Operazione.ANNULLAMENTO, vecchioStato, order.getStato(), descrizione, LocalDateTime.now());
+        ordineHistoryRepository.save(ordineHistoryMapper.toOrdineHistory(storicoRequest));
+
+        return updatedOrder;
     }
 
     public List<StatisticheDTO> statistiche() {
@@ -128,5 +146,16 @@ public class OrdineService {
     private OrdineEntity findOrder(Long id) {
         return ordineRepository.findById(id)
                 .orElseThrow(() -> new ItemNotFoundException("Ordine " + id + " not found"));
+    }
+
+    private OrdineHistoryRequest ordineHistoryRequest(Long ordineId,
+                                               String codiceOrdine,
+                                               String username,
+                                               Operazione operazione,
+                                               Stato statoPrecedente,
+                                               Stato statoNuovo,
+                                               String descrizione,
+                                               LocalDateTime timestamp) {
+        return new OrdineHistoryRequest(ordineId, codiceOrdine, username, operazione, statoPrecedente, statoNuovo, descrizione, timestamp);
     }
 }

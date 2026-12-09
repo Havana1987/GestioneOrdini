@@ -13,5 +13,33 @@ services:
     volumes:
       - dati-local_db_ordini:/var/lib/postgresql/data
 
+  mongo:
+    image: mongo:8.0
+    container_name: gestione-ordini-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: root
+    volumes:
+      - dati-mongodb:/data/db
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --username
+        - root
+        - --password
+        - root
+        - --authenticationDatabase
+        - admin
+        - --eval
+        - "db.adminCommand('ping').ok"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   dati-local_db_ordini:
+  dati-mongodb:
