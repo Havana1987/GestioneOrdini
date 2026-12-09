@@ -1,8 +1,10 @@
 package com.example.gestione_ordini.service;
 
+import com.example.gestione_ordini.client.AddressClient;
 import com.example.gestione_ordini.exceptions.ItemNotFoundException;
 import com.example.gestione_ordini.mapper.ClienteMapper;
 import com.example.gestione_ordini.model.request.ClienteRequest;
+import com.example.gestione_ordini.model.response.AddressResponse;
 import com.example.gestione_ordini.model.response.ClienteResponse;
 import com.example.gestione_ordini.repository.ClienteRepository;
 import com.example.gestione_ordini.repository.model.ClienteEntity;
@@ -20,7 +22,11 @@ public class ClienteService {
 
     private final ClienteMapper clienteMapper;
 
+    private final AddressClient addressClient;
+
     public ClienteResponse createCliente(ClienteRequest clienteRequestDto) {
+        AddressResponse addressInfo = addressClient.verificaCap(clienteRequestDto.getCap());
+
         ClienteEntity cliente = clienteMapper.toEntity(clienteRequestDto);
 
         ClienteEntity saved = clienteRepository.saveAndFlush(cliente);
