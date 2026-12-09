@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:16
+
+    environment:
+      POSTGRES_DB: local_db_ordini
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+
+    ports:
+      - "5433:5432"
+
+    volumes:
+      - dati-local_db_ordini:/var/lib/postgresql/data
+
+volumes:
+  dati-local_db_ordini:

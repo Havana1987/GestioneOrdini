@@ -28,7 +28,7 @@ import java.util.List;
 @Validated
 @RequestMapping("/api/ordini")
 @Tag(name = "Ordini", description = "Creazione, ricerca e aggiornamento dello stato degli ordini")
-public class GestioneOrdiniController {
+public class OrdiniController {
 
     private final OrdineService service;
 
@@ -57,8 +57,7 @@ public class GestioneOrdiniController {
                               "instance": "/api/ordini",
                               "timestamp": "2026-11-19T23:40:00Z",
                               "errors": {
-                                "email": "L'indirizzo email non è nel formato corretto",
-                                "cap": "Il CAP deve avere un valore numerico di 5 cifre"
+                                "clienteId": "L'identificativo del cliente deve avere un valore numerico"
                               }
                             }
                             """

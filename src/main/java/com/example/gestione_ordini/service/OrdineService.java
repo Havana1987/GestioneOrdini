@@ -7,12 +7,19 @@ import com.example.gestione_ordini.model.request.AggiornaStatoOrdineRequest;
 import com.example.gestione_ordini.model.request.OrdineRequest;
 import com.example.gestione_ordini.model.response.OrdineResponse;
 import com.example.gestione_ordini.model.enums.Stato;
+import com.example.gestione_ordini.repository.ClienteRepository;
 import com.example.gestione_ordini.repository.OrdineRepository;
+import com.example.gestione_ordini.repository.ProdottoRepository;
+import com.example.gestione_ordini.repository.model.ClienteEntity;
 import com.example.gestione_ordini.repository.model.OrdineEntity;
+import com.example.gestione_ordini.repository.model.ProdottoEntity;
+import com.example.gestione_ordini.repository.model.RigaOrdineEntity;
+import com.example.gestione_ordini.service.dto.ProdottoPerOrdineRequestDto;
 import com.example.gestione_ordini.service.dto.StatisticheDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -24,11 +31,42 @@ import static com.example.gestione_ordini.model.enums.Stato.*;
 public class OrdineService {
     private final OrdineRepository ordineRepository;
 
+    private final ClienteRepository clienteRepository;
+
+    private final ProdottoRepository prodottoRepository;
+
     private final OrdineMapper ordineMapper;
 
+    @Transactional
     public OrdineResponse createOrdine(OrdineRequest ordineRequestDto){
         OrdineEntity ordine = ordineMapper.toEntity(ordineRequestDto);
         ordine.setCodiceOrdine(generaCodiceOrdine());
+
+        ClienteEntity cliente = clienteRepository.findById(ordineRequestDto.getClienteId())
+                .orElseThrow(() -> new ItemNotFoundException("Cliente " + ordineRequestDto.getClienteId() + " not found"));
+        ordine.setCliente(cliente);
+
+        double totaleOrdine = 0.0;
+
+        for (int i = 0; i < ordineRequestDto.getProdotti().size(); i++) {
+            ProdottoPerOrdineRequestDto dto = ordineRequestDto.getProdotti().get(i);
+            RigaOrdineEntity riga = ordine.getRigheOrdine().get(i);
+
+            ProdottoEntity prodotto = prodottoRepository.findById(dto.getProdottoId())
+                    .filter(ProdottoEntity::isDisponibile)
+                    .orElseThrow(() -> new ItemNotFoundException("Prodotto " + dto.getProdottoId() + " non trovato o non disponibile"));
+
+            double prezzoUnitario = prodotto.getPrezzo();
+            double totaleRiga = prezzoUnitario * riga.getQuantita();
+
+            riga.setProdotto(prodotto);
+            riga.setPrezzoUnitario(prezzoUnitario);
+            riga.setTotaleRiga(totaleRiga);
+
+            totaleOrdine += totaleRiga;
+        }
+
+        ordine.setTotale(totaleOrdine);
 
         OrdineEntity saved = ordineRepository.saveAndFlush(ordine);
         return ordineMapper.toResponse(saved);
@@ -46,7 +84,7 @@ public class OrdineService {
         if (stato == null) {
             ordini = ordineRepository.findAll();
         } else {
-            ordini = ordineRepository.findByStatus(stato);
+            ordini = ordineRepository.findByStato(stato);
         }
 
         return ordineMapper.toDtoList(ordini);
@@ -71,7 +109,8 @@ public class OrdineService {
     }
 
     private String generaCodiceOrdine() {
-        return java.util.UUID.randomUUID().toString().replace("-", "");
+        String provvisorio = java.util.UUID.randomUUID().toString().replace("-", "");
+        return "ORD-" + provvisorio.substring(0, 8);
     }
 
     public void verificaCambioStato(Stato statoAttuale, Stato nuovoStato) {

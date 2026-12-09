@@ -1,11 +1,14 @@
 package com.example.gestione_ordini;
 
-import com.example.gestione_ordini.controller.GestioneOrdiniController;
+import com.example.gestione_ordini.controller.OrdiniController;
 import com.example.gestione_ordini.model.enums.Stato;
 import com.example.gestione_ordini.model.request.AggiornaStatoOrdineRequest;
 import com.example.gestione_ordini.model.request.OrdineRequest;
 import com.example.gestione_ordini.model.response.OrdineResponse;
+import com.example.gestione_ordini.model.response.RigaOrdineResponse;
 import com.example.gestione_ordini.service.OrdineService;
+import com.example.gestione_ordini.service.dto.ClientePerOrdineResponseDto;
+import com.example.gestione_ordini.service.dto.ProdottoPerOrdineRequestDto;
 import com.example.gestione_ordini.service.dto.StatisticheDTO;
 import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
@@ -27,8 +30,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(GestioneOrdiniController.class)
-public class GestioneOrdiniControllerTest {
+@WebMvcTest(OrdiniController.class)
+public class OrdiniControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -158,34 +161,52 @@ public class GestioneOrdiniControllerTest {
     }
 
     private void setDatiOrdineRequest(OrdineRequest request) {
-        request.setNomeCliente("Stefano");
-        request.setCognomeCliente("Bianchi");
-        request.setEmailCliente("stefano.bianchi@abc.com");
-        request.setTelefonoCliente("02 80274568");
-        request.setIndirizzoSpedizione("Via Dei Tigli, 15");
-        request.setCittaSpedizione("Milano");
-        request.setCap("20100");
-        request.setProdotto("Iphone 16");
-        request.setQuantita(2);
-        request.setPrezzoUnitario(558);
+        ProdottoPerOrdineRequestDto prodotto1 = new ProdottoPerOrdineRequestDto();
+        prodotto1.setProdottoId(1L);
+        prodotto1.setQuantita(2);
+        ProdottoPerOrdineRequestDto prodotto2 = new ProdottoPerOrdineRequestDto();
+        prodotto2.setProdottoId(2L);
+        prodotto2.setQuantita(3);
+        List<ProdottoPerOrdineRequestDto> prodotti = new ArrayList<>();
+        prodotti.add(prodotto1);
+        prodotti.add(prodotto2);
+
+        request.setClienteId(1L);
+        request.setProdotti(prodotti);
     }
 
     private void setDatiOrdineResponse(OrdineResponse response, Long id, String codiceOrdine, LocalDateTime dataOrdine, double totale, Stato stato, String nomeCliente) {
+        ClientePerOrdineResponseDto cliente = new ClientePerOrdineResponseDto();
+        cliente.setId(1L);
+        cliente.setNome(nomeCliente);
+        cliente.setCognome("Bianchi");
+
+        RigaOrdineResponse rigaOrdine1 = new RigaOrdineResponse();
+        rigaOrdine1.setProdottoId(1L);
+        rigaOrdine1.setNome("Notebook");
+        rigaOrdine1.setPrezzoUnitario(799.00);
+        rigaOrdine1.setQuantita(2);
+        rigaOrdine1.setTotaleRiga(1598.00);
+
+        RigaOrdineResponse rigaOrdine2 = new RigaOrdineResponse();
+        rigaOrdine2.setProdottoId(2L);
+        rigaOrdine2.setNome("Smartphone");
+        rigaOrdine2.setPrezzoUnitario(545.00);
+        rigaOrdine2.setQuantita(1);
+        rigaOrdine2.setTotaleRiga(545.00);
+
+        List<RigaOrdineResponse> righeOrdine = new ArrayList<>();
+        righeOrdine.add(rigaOrdine1);
+        righeOrdine.add(rigaOrdine2);
+
         response.setId(id);
-        response.setNomeCliente(nomeCliente);
-        response.setCognomeCliente("Bianchi");
-        response.setEmailCliente("stefano.bianchi@abc.com");
-        response.setTelefonoCliente("02 80274568");
-        response.setIndirizzoSpedizione("Via Dei Tigli, 15");
-        response.setCittaSpedizione("Milano");
-        response.setCap("20100");
-        response.setProdotto("Iphone 16");
-        response.setQuantita(2);
-        response.setPrezzoUnitario(558);
         response.setCodiceOrdine(codiceOrdine);
         response.setDataOrdine(dataOrdine);
         response.setTotale(totale);
         response.setStato(stato);
+        response.setCliente(cliente);
+        response.setProdotti(righeOrdine);
+        response.setTotale(1143.00);
     }
 
     private void aggiornaStatoOrdineResponse(OrdineResponse response, Stato stato) {

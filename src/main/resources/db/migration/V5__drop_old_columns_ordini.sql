@@ -1,0 +1,11 @@
+ALTER TABLE ordini
+DROP COLUMN cap,
+DROP COLUMN citta_spedizione,
+DROP COLUMN cognome_cliente,
+DROP COLUMN email_cliente,
+DROP COLUMN indirizzo_spedizione,
+DROP COLUMN nome_cliente,
+DROP COLUMN prezzo_unitario,
+DROP COLUMN prodotto,
+DROP COLUMN quantita,
+DROP COLUMN telefono_cliente;

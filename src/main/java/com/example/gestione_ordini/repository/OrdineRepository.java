@@ -3,6 +3,7 @@ package com.example.gestione_ordini.repository;
 import com.example.gestione_ordini.model.enums.Stato;
 import com.example.gestione_ordini.repository.model.OrdineEntity;
 import com.example.gestione_ordini.service.dto.StatisticheDTO;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,8 +12,14 @@ import java.util.List;
 
 public interface OrdineRepository extends JpaRepository<OrdineEntity, Long> {
 
-    @Query("SELECT o FROM OrdineEntity o WHERE o.stato = :stato")
-    List<OrdineEntity> findByStatus(@Param("stato") Stato stato);
+//    @Query("SELECT o FROM OrdineEntity o WHERE o.stato = :stato")
+//    List<OrdineEntity> findByStatus(@Param("stato") Stato stato);
+
+    List<OrdineEntity> findByStato(Stato stato);
+
+    @Override
+    @EntityGraph(attributePaths = {"cliente"})
+    List<OrdineEntity> findAll();
 
     @Query("SELECT new com.example.gestione_ordini.service.dto.StatisticheDTO(str(o.stato), COUNT(o)) " +
             "FROM OrdineEntity o " +

@@ -1,0 +1,4 @@
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/local_db_ordini_flyway
+SPRING_DATASOURCE_USERNAME=admin
+SPRING_DATASOURCE_PASSWORD=admin
+SPRING_PROFILES_ACTIVE=dev
