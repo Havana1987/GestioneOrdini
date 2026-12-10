@@ -46,10 +46,6 @@ public class AddressClient {
                     .retrieve()
                     .body(AddressResponse.class);
 
-            if (response == null || !Boolean.TRUE.equals(response.isValido())) {
-                throw new InvalidCapException("Il CAP inserito non è valido: " + cap);
-            }
-
             return response;
 
         } catch (ResourceAccessException e) {

@@ -50,7 +50,7 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleTimeout(TimeoutException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.GATEWAY_TIMEOUT, ex.getMessage());
         problem.setTitle("Operazione terminata in errore per timeout");
-        problem.setType(URI.create("http://localhost:8080/api/ordini"));
+        problem.setType(URI.create("http://localhost:8080/api/indirizzi/verifica"));
         problem.setProperty("timestamp", Instant.now());
         return problem;
     }
@@ -59,7 +59,7 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleGenericError(GenericException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage());
         problem.setTitle("Errore nella chiamata al servizio esterno");
-        problem.setType(URI.create("http://localhost:8080/api/ordini"));
+        problem.setType(URI.create("http://localhost:8080/api/indirizzi/verifica"));
         problem.setProperty("timestamp", Instant.now());
         return problem;
     }
@@ -68,7 +68,7 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleInvalidCap(InvalidCapException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.EXPECTATION_FAILED, ex.getMessage());
         problem.setTitle("CAP non valido");
-        problem.setType(URI.create("http://localhost:8080/api/ordini"));
+        problem.setType(URI.create("http://localhost:8080/api/indirizzi/verifica"));
         problem.setProperty("timestamp", Instant.now());
         return problem;
     }

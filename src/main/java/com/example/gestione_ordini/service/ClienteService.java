@@ -1,6 +1,7 @@
 package com.example.gestione_ordini.service;
 
 import com.example.gestione_ordini.client.AddressClient;
+import com.example.gestione_ordini.exceptions.InvalidCapException;
 import com.example.gestione_ordini.exceptions.ItemNotFoundException;
 import com.example.gestione_ordini.mapper.ClienteMapper;
 import com.example.gestione_ordini.model.request.ClienteRequest;
@@ -26,6 +27,10 @@ public class ClienteService {
 
     public ClienteResponse createCliente(ClienteRequest clienteRequestDto) {
         AddressResponse addressInfo = addressClient.verificaCap(clienteRequestDto.getCap());
+
+        if (addressInfo == null || !Boolean.TRUE.equals(addressInfo.isValido())) {
+            throw new InvalidCapException("Il CAP inserito non è valido: " + clienteRequestDto.getCap());
+        }
 
         ClienteEntity cliente = clienteMapper.toEntity(clienteRequestDto);
 
