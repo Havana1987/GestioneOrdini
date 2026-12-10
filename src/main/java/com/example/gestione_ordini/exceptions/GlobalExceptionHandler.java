@@ -68,7 +68,7 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleInvalidCap(InvalidCapException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.EXPECTATION_FAILED, ex.getMessage());
         problem.setTitle("CAP non valido");
-        problem.setType(URI.create("http://localhost:8080/api/indirizzi/verifica"));
+        problem.setType(URI.create("http://localhost:8080/api/clienti"));
         problem.setProperty("timestamp", Instant.now());
         return problem;
     }

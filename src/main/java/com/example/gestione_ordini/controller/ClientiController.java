@@ -74,6 +74,9 @@ public class ClientiController {
                     }
             )
     )
+    @ApiResponse(responseCode = "417", description = "CAP inserito non valido",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     public ClienteResponse createCustomer(@Valid @RequestBody ClienteRequest customer) {
         return service.createCliente(customer);
     }
