@@ -23,7 +23,7 @@ FROM ordini
 ORDER BY email_cliente, data_ordine DESC;
 
 ALTER TABLE ordini
-    ADD COLUMN cliente_id BIGINT NULL,
+    ADD COLUMN IF NOT EXISTS cliente_id BIGINT NULL,
     ADD CONSTRAINT fk_ordini_cliente FOREIGN KEY (cliente_id) REFERENCES clienti(id);
 
 UPDATE ordini o

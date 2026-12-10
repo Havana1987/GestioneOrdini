@@ -1,6 +1,8 @@
 package com.example.gestione_ordini;
 
 import com.example.gestione_ordini.controller.OrdiniController;
+import com.example.gestione_ordini.exceptions.ItemNotFoundException;
+import com.example.gestione_ordini.exceptions.ResourceConflictException;
 import com.example.gestione_ordini.model.enums.Stato;
 import com.example.gestione_ordini.model.request.AggiornaStatoOrdineRequest;
 import com.example.gestione_ordini.model.request.OrdineRequest;
@@ -42,6 +44,7 @@ public class OrdiniControllerTest {
     @MockitoBean
     private OrdineService ordineService;
 
+    // CREAZIONE ORDINE E CALCOLO TOTALE
     @Test
     void creaOrdine_datiValidi_201() throws Exception {
         OrdineRequest ordineRequest = new OrdineRequest();
@@ -57,48 +60,40 @@ public class OrdiniControllerTest {
                         .content(jsonMapper.writeValueAsString(ordineRequest)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1L))
-                .andExpect(jsonPath("$.nomeCliente").value("Stefano"));
+                .andExpect(jsonPath("$.cliente.nome").value("Stefano"))
+                .andExpect(jsonPath("$.totale").value(2143));
     }
 
+    //RECUPERO ORDINE ESISTENTE
     @Test
-    void getListaOrdiniFiltratiPerStato() throws Exception {
-        OrdineResponse ordine1 = new OrdineResponse();
-        setDatiOrdineResponse(ordine1, 1L, "fhddfjhfdjkshfjksdhkhkfdshk", LocalDateTime.now(), 0, Stato.RICEVUTO, "Stefano");
-        OrdineResponse ordine2 = new OrdineResponse();
-        setDatiOrdineResponse(ordine2, 2L, "ghjshsdhjkfsdjkhfjkdshfjksd", LocalDateTime.now(), 0, Stato.IN_LAVORAZIONE, "Giulio");
-        List<OrdineResponse> listaOrdini = new ArrayList<>();
-        listaOrdini.add(ordine1);
+    void getOrdine_200() throws Exception {
+        OrdineResponse ordineEstratto = new OrdineResponse();
+        setDatiOrdineResponse(ordineEstratto, 1L, "fhddfjhfdjkshfjksdhkhkfdshk", LocalDateTime.now(), 0, Stato.RICEVUTO, "Stefano");
 
-        when(ordineService.getOrders(any())).thenReturn(listaOrdini);
+        when(ordineService.getOrdineById(anyLong())).thenReturn(ordineEstratto);
 
-        mockMvc.perform(get("/api/ordini?stato=RICEVUTO"))
+        mockMvc.perform(get("/api/ordini/{id}", 1L))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].id").value(1L))
-                .andExpect(jsonPath("$[0].nomeCliente").value("Stefano"));
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.cliente.nome").value("Stefano"));
     }
 
+    //RECUPERO ORDINE INESISTENTE
     @Test
-    void getListaOrdiniNonFiltratiPerStato() throws Exception {
-        OrdineResponse ordine1 = new OrdineResponse();
-        setDatiOrdineResponse(ordine1, 1L, "fhddfjhfdjkshfjksdhkhkfdshk", LocalDateTime.now(), 0, Stato.RICEVUTO, "Stefano");
-        OrdineResponse ordine2 = new OrdineResponse();
-        setDatiOrdineResponse(ordine2, 2L, "ghjshsdhjkfsdjkhfjkdshfjksd", LocalDateTime.now(), 0, Stato.IN_LAVORAZIONE, "Giulio");
-        List<OrdineResponse> listaOrdini = new ArrayList<>();
-        listaOrdini.add(ordine1);
-        listaOrdini.add(ordine2);
+    void cercaOrdine_404_ordine_non_trovato() throws Exception {
 
-        when(ordineService.getOrders(any())).thenReturn(listaOrdini);
+        when(ordineService.getOrdineById(6L))
+                .thenThrow(new ItemNotFoundException("Ordine 6 not Found"));
 
-        mockMvc.perform(get("/api/ordini"))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].id").value(1L))
-                .andExpect(jsonPath("$[0].nomeCliente").value("Stefano"))
-                .andExpect(jsonPath("$[1].id").value(2L))
-                .andExpect(jsonPath("$[1].nomeCliente").value("Giulio"));
+        mockMvc.perform(get("/api/ordini/{id}", 6L))
+                .andExpect((status().isNotFound()))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Elemento non trovato"));
     }
 
+    //AGGIORNAMENTO STATO
     @Test
     void aggiornaStato_200() throws Exception {
         AggiornaStatoOrdineRequest aggiornaStatoOrdineRequest = new AggiornaStatoOrdineRequest();
@@ -117,22 +112,29 @@ public class OrdiniControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(1L))
-                .andExpect(jsonPath("$.nomeCliente").value("Stefano"))
+                .andExpect(jsonPath("$.cliente.nome").value("Stefano"))
                 .andExpect(jsonPath("$.stato").value("IN_LAVORAZIONE"));
     }
 
+    //AGGIORNAMENTO STATO - TRANSIZIONE NON CONSENTITA
     @Test
-    void getOrdine_200() throws Exception {
-        OrdineResponse ordineEstratto = new OrdineResponse();
-        setDatiOrdineResponse(ordineEstratto, 1L, "fhddfjhfdjkshfjksdhkhkfdshk", LocalDateTime.now(), 0, Stato.RICEVUTO, "Stefano");
+    void aggiornaStato_409() throws Exception {
+        AggiornaStatoOrdineRequest aggiornaStatoOrdineRequest = new AggiornaStatoOrdineRequest();
+        aggiornaStatoOrdineRequest.setStato(Stato.RICEVUTO);
 
-        when(ordineService.getOrdineById(anyLong())).thenReturn(ordineEstratto);
+        OrdineResponse ordine1 = new OrdineResponse();
+        setDatiOrdineResponse(ordine1, 1L, "fhddfjhfdjkshfjksdhkhkfdshk", LocalDateTime.now(), 0, Stato.IN_LAVORAZIONE, "Stefano");
 
-        mockMvc.perform(get("/api/ordini/{id}", 1L))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(1L))
-                .andExpect(jsonPath("$.nomeCliente").value("Stefano"));
+        when(ordineService.updateOrderStatus(anyLong(), any(AggiornaStatoOrdineRequest.class)))
+                .thenThrow(new ResourceConflictException("Transizione non consentita da " + ordine1.getStato() + " a " + aggiornaStatoOrdineRequest.getStato()));
+
+        mockMvc.perform(patch("/api/ordini/{id}/stato", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMapper.writeValueAsString(aggiornaStatoOrdineRequest)))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Passaggio di stato non consentito"));
     }
 
     @Test
@@ -158,6 +160,68 @@ public class OrdiniControllerTest {
                 .andExpect(jsonPath("$[0].stato").value("RICEVUTO"))
                 .andExpect(jsonPath("$[1].conteggio").value(2L))
                 .andExpect(jsonPath("$[1].stato").value("IN_LAVORAZIONE"));
+    }
+
+    @Test
+    void getListaOrdiniFiltratiPerCliente() throws Exception {
+        OrdineResponse ordine1 = new OrdineResponse();
+        setDatiOrdineResponse(ordine1, 1L, "fhddfjhfdjkshfjksdhkhkfdshk", LocalDateTime.now(), 0, Stato.RICEVUTO, "Stefano");
+        OrdineResponse ordine2 = new OrdineResponse();
+        setDatiOrdineResponse(ordine2, 2L, "ghjshsdhjkfsdjkhfjkdshfjksd", LocalDateTime.now(), 0, Stato.IN_LAVORAZIONE, "Stefano");
+        List<OrdineResponse> listaOrdini = new ArrayList<>();
+        listaOrdini.add(ordine1);
+        listaOrdini.add(ordine2);
+
+        when(ordineService.getOrdiniByClienteId(anyLong())).thenReturn(listaOrdini);
+
+        mockMvc.perform(get("/api/ordini/clienti/{clienteId}", 1))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$[0].id").value(1L))
+                .andExpect(jsonPath("$[0].cliente.nome").value("Stefano"))
+                .andExpect(jsonPath("$[0].stato").value("RICEVUTO"))
+                .andExpect(jsonPath("$[1].id").value(2L))
+                .andExpect(jsonPath("$[1].cliente.nome").value("Stefano"))
+                .andExpect(jsonPath("$[1].stato").value("IN_LAVORAZIONE"));
+    }
+
+    @Test
+    void getListaOrdiniFiltratiPerStato() throws Exception {
+        OrdineResponse ordine1 = new OrdineResponse();
+        setDatiOrdineResponse(ordine1, 1L, "fhddfjhfdjkshfjksdhkhkfdshk", LocalDateTime.now(), 0, Stato.RICEVUTO, "Stefano");
+        OrdineResponse ordine2 = new OrdineResponse();
+        setDatiOrdineResponse(ordine2, 2L, "ghjshsdhjkfsdjkhfjkdshfjksd", LocalDateTime.now(), 0, Stato.IN_LAVORAZIONE, "Giulio");
+        List<OrdineResponse> listaOrdini = new ArrayList<>();
+        listaOrdini.add(ordine1);
+
+        when(ordineService.getOrders(any())).thenReturn(listaOrdini);
+
+        mockMvc.perform(get("/api/ordini?stato=RICEVUTO"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$[0].id").value(1L))
+                .andExpect(jsonPath("$[0].cliente.nome").value("Stefano"));
+    }
+
+    @Test
+    void getListaOrdiniNonFiltratiPerStato() throws Exception {
+        OrdineResponse ordine1 = new OrdineResponse();
+        setDatiOrdineResponse(ordine1, 1L, "fhddfjhfdjkshfjksdhkhkfdshk", LocalDateTime.now(), 0, Stato.RICEVUTO, "Stefano");
+        OrdineResponse ordine2 = new OrdineResponse();
+        setDatiOrdineResponse(ordine2, 2L, "ghjshsdhjkfsdjkhfjkdshfjksd", LocalDateTime.now(), 0, Stato.IN_LAVORAZIONE, "Giulio");
+        List<OrdineResponse> listaOrdini = new ArrayList<>();
+        listaOrdini.add(ordine1);
+        listaOrdini.add(ordine2);
+
+        when(ordineService.getOrders(any())).thenReturn(listaOrdini);
+
+        mockMvc.perform(get("/api/ordini"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$[0].id").value(1L))
+                .andExpect(jsonPath("$[0].cliente.nome").value("Stefano"))
+                .andExpect(jsonPath("$[1].id").value(2L))
+                .andExpect(jsonPath("$[1].cliente.nome").value("Giulio"));
     }
 
     private void setDatiOrdineRequest(OrdineRequest request) {
@@ -186,14 +250,14 @@ public class OrdiniControllerTest {
         rigaOrdine1.setNome("Notebook");
         rigaOrdine1.setPrezzoUnitario(799.00);
         rigaOrdine1.setQuantita(2);
-        rigaOrdine1.setTotaleRiga(1598.00);
+        rigaOrdine1.setTotaleRiga(calcolaTotaleRiga(rigaOrdine1.getPrezzoUnitario(), rigaOrdine1. getQuantita()));
 
         RigaOrdineResponse rigaOrdine2 = new RigaOrdineResponse();
         rigaOrdine2.setProdottoId(2L);
         rigaOrdine2.setNome("Smartphone");
         rigaOrdine2.setPrezzoUnitario(545.00);
         rigaOrdine2.setQuantita(1);
-        rigaOrdine2.setTotaleRiga(545.00);
+        rigaOrdine2.setTotaleRiga(calcolaTotaleRiga(rigaOrdine2.getPrezzoUnitario(), rigaOrdine2. getQuantita()));
 
         List<RigaOrdineResponse> righeOrdine = new ArrayList<>();
         righeOrdine.add(rigaOrdine1);
@@ -206,7 +270,21 @@ public class OrdiniControllerTest {
         response.setStato(stato);
         response.setCliente(cliente);
         response.setProdotti(righeOrdine);
-        response.setTotale(1143.00);
+        response.setTotale(calcolaTotaleOrdine(righeOrdine));
+    }
+
+    private double calcolaTotaleRiga(double prezzoUnitario, int quantita) {
+        return prezzoUnitario * quantita;
+    }
+
+    private double calcolaTotaleOrdine(List<RigaOrdineResponse> righeOrdine) {
+        if (righeOrdine == null || righeOrdine.isEmpty()) {
+            return 0.0;
+        }
+
+        return righeOrdine.stream()
+                .mapToDouble(RigaOrdineResponse::getTotaleRiga)
+                .sum();
     }
 
     private void aggiornaStatoOrdineResponse(OrdineResponse response, Stato stato) {

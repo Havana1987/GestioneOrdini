@@ -21,6 +21,8 @@ public interface OrdineRepository extends JpaRepository<OrdineEntity, Long> {
     @EntityGraph(attributePaths = {"cliente"})
     List<OrdineEntity> findAll();
 
+    List<OrdineEntity> findByClienteId(Long clienteId);
+
     @Query("SELECT new com.example.gestione_ordini.service.dto.StatisticheDTO(str(o.stato), COUNT(o)) " +
             "FROM OrdineEntity o " +
             "GROUP BY o.stato")

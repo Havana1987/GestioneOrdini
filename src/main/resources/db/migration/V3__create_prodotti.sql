@@ -3,7 +3,7 @@ CREATE TABLE prodotti (
     codice VARCHAR(255) NOT NULL,
     nome VARCHAR(255) NOT NULL,
     descrizione VARCHAR(255),
-    prezzo NUMERIC(19, 2) NOT NULL,
+    prezzo DOUBLE PRECISION NOT NULL,
     disponibile BOOLEAN NOT NULL DEFAULT TRUE,
 
     CONSTRAINT uk_prodotti_codice UNIQUE (codice)

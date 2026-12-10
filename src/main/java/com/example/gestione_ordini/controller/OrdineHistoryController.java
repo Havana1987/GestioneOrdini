@@ -28,7 +28,7 @@ public class OrdineHistoryController {
 
     @GetMapping("/{id}/storico")
     @Operation(summary = "Storico di un ordine",
-            description = "Viene mostrato lo storico di un ordine corrispondente all'id indicato.")
+            description = "Viene mostrato lo storico dell'ordine corrispondente all'id indicato.")
     @ApiResponse(responseCode = "200", description = "Storico ordine")
     @ApiResponse(responseCode = "400", description = "id non valido",
             content = @Content(mediaType = "application/problem+json",

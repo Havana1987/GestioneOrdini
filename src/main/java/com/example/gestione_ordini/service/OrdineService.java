@@ -122,8 +122,10 @@ public class OrdineService {
         return ordineRepository.countOrdiniPerStato();
     }
 
-    private double calcolaTotale(double prezzoUni, int quantita) {
-        return prezzoUni * quantita;
+    public List<OrdineResponse> getOrdiniByClienteId(Long clienteId) {
+        List<OrdineEntity> ordiniCliente = ordineRepository.findByClienteId(clienteId);
+
+        return ordineMapper.toDtoList(ordiniCliente);
     }
 
     private String generaCodiceOrdine() {

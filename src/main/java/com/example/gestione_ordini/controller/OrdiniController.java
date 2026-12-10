@@ -138,4 +138,12 @@ public class OrdiniController {
         return service.statistiche();
     }
 
+    @GetMapping("/clienti/{clienteId}")
+    @Operation(summary = "Ordini di un cliente",
+            description = "Lista degli ordini effettuati dal cliente corrispondente all'id indicato.")
+    public List<OrdineResponse> getListaOrdiniCliente(@PathVariable("clienteId") @Positive Long clienteId) {
+        return service.getOrdiniByClienteId(clienteId);
+    }
+
+
 }

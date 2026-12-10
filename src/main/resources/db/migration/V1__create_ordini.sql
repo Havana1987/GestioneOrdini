@@ -8,12 +8,12 @@ CREATE TABLE ordini (
 	email_cliente VARCHAR(255) NOT NULL,
 	indirizzo_spedizione VARCHAR(255) NOT NULL,
 	nome_cliente VARCHAR(255) NOT NULL,
-	prezzo_unitario NUMERIC(19, 2) NOT NULL,
+	prezzo_unitario DOUBLE PRECISION NOT NULL,
 	prodotto VARCHAR(255) NOT NULL,
 	quantita BIGINT NOT NULL,
 	stato VARCHAR(255) NOT NULL,
 	telefono_cliente VARCHAR(255),
-	totale NUMERIC(19, 2) NOT NULL,
+	totale DOUBLE PRECISION NOT NULL,
 
     CONSTRAINT ordini_stato_check CHECK (stato IN ('RICEVUTO', 'IN_LAVORAZIONE', 'SPEDITO', 'ANNULLATO'))
 );
