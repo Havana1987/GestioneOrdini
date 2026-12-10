@@ -137,6 +137,7 @@ public class OrdiniControllerTest {
                 .andExpect(jsonPath("$.title").value("Passaggio di stato non consentito"));
     }
 
+    //TEST GIA' PRESENTE NELL'ESERCITAZIONE 1
     @Test
     void getStatistiche_200() throws Exception {
         StatisticheDTO statRicevuto = new StatisticheDTO();
@@ -162,6 +163,7 @@ public class OrdiniControllerTest {
                 .andExpect(jsonPath("$[1].stato").value("IN_LAVORAZIONE"));
     }
 
+    //TEST GIA' PRESENTE NELL'ESERCITAZIONE 1
     @Test
     void getListaOrdiniFiltratiPerCliente() throws Exception {
         OrdineResponse ordine1 = new OrdineResponse();
@@ -185,6 +187,7 @@ public class OrdiniControllerTest {
                 .andExpect(jsonPath("$[1].stato").value("IN_LAVORAZIONE"));
     }
 
+    //TEST GIA' PRESENTE NELL'ESERCITAZIONE 1
     @Test
     void getListaOrdiniFiltratiPerStato() throws Exception {
         OrdineResponse ordine1 = new OrdineResponse();
@@ -203,6 +206,7 @@ public class OrdiniControllerTest {
                 .andExpect(jsonPath("$[0].cliente.nome").value("Stefano"));
     }
 
+    //TEST GIA' PRESENTE NELL'ESERCITAZIONE 1
     @Test
     void getListaOrdiniNonFiltratiPerStato() throws Exception {
         OrdineResponse ordine1 = new OrdineResponse();
