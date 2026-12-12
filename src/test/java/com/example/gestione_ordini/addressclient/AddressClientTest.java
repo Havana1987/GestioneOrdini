@@ -1,4 +1,4 @@
-package com.example.gestione_ordini;
+package com.example.gestione_ordini.addressclient;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;

@@ -1,4 +1,4 @@
-package com.example.gestione_ordini;
+package com.example.gestione_ordini.ordini;
 
 import com.example.gestione_ordini.controller.OrdiniController;
 import com.example.gestione_ordini.exceptions.ItemNotFoundException;
