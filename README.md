@@ -59,7 +59,7 @@ contenenti la username e la password dei tre utenti che andrò a creare tra poco
 
 
 ```bash
-) importare la collection presente nel progetto sotto .bruno/gestione_ordini_es_2   
+1) importare la collection presente nel progetto sotto .bruno/gestione_ordini_es_2   
 2) eseguire come prima api della collection "Aggiungi utente 1", disponibile sotto il path "REGISTER"
 3) modificare i privilegi di utente "stefano.bianchi@abc.com" da USER a ADMIN con la seguente query a db:
    update app_users set "role" = 'ADMIN' where username = 'stefano.bianchi@abc.com'
