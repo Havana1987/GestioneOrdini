@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
@@ -70,6 +71,7 @@ public class OrdineIntegrationIt extends AbstractIntegrationTest{
 
     @Test
     @Transactional
+    @WithMockUser(username = "stefano.rossi@abc.com", roles = {"USER"})
     @DisplayName("3. Ordine con più righe, relazioni, calcolo totale e storico MongoDB")
     void flussoCompletoOrdineEStorico() throws AccessDeniedException {
         ClienteEntity cliente = new ClienteEntity();
@@ -105,7 +107,7 @@ public class OrdineIntegrationIt extends AbstractIntegrationTest{
         // Assert 3: Verifica salvataggio storico su MongoDB
         List<OrdineHistory> storico = ordineHistoryRepository.findByOrdineId(ordineCreato.getId());
         assertThat(storico).hasSize(1);
-        assertThat(storico.get(0).getOrdineId()).isEqualByComparingTo(1L);
+        assertThat(storico.get(0).getOrdineId()).isEqualByComparingTo(ordineCreato.getId());
     }
 
     private void setDatiCliente(ClienteEntity cliente, String nome, String cognome, String email, String telefono, String indirizzo, String citta, String cap) {
