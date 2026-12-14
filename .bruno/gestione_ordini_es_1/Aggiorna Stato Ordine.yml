@@ -1,0 +1,22 @@
+info:
+  name: Aggiorna Stato Ordine
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: http://localhost:8080/api/ordini/1/stato
+  body:
+    type: json
+    data: |-
+      {
+        "stato": "IN_LAVORAZIONE"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

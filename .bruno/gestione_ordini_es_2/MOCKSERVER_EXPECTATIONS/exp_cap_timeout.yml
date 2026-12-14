@@ -1,0 +1,50 @@
+info:
+  name: exp_cap_timeout
+  type: http
+  seq: 4
+
+http:
+  method: put
+  url: http://localhost:1080/mockserver/expectation
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "httpRequest": {
+          "method": "GET",
+          "path": "/api/indirizzi/verifica",
+          "queryStringParameters": {
+            "cap": [
+              "88888"
+            ]
+          }
+        },
+        "httpResponse": {
+          "statusCode": 200,
+          "delay": {
+            "timeUnit": "SECONDS",
+            "value": 5
+          },
+          "headers": {
+            "Content-Type": [
+              "application/json"
+            ]
+          },
+          "body": {
+            "cap": "88888",
+            "comune": "Test",
+            "valido": true
+          }
+        }
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

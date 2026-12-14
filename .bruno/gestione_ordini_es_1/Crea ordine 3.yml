@@ -1,0 +1,31 @@
+info:
+  name: Crea ordine 3
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: http://localhost:8080/api/ordini
+  body:
+    type: json
+    data: |-
+      {
+        "nomeCliente": "Stefano",
+        "cognomeCliente": "Verdi",
+        "emailCliente": "stefano.verdi@abc.com",
+        "telefonoCliente": "02 80274560",
+        "indirizzoSpedizione": "Via Dei Girasoli, 95",
+        "cittaSpedizione": "Milano",
+        "cap": "20100",
+        "prodotto": "Samsung S26",
+        "quantita": 5,
+        "prezzoUnitario": 997
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

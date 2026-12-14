@@ -1,0 +1,44 @@
+info:
+  name: exp_cap_err_http_500
+  type: http
+  seq: 3
+
+http:
+  method: put
+  url: http://localhost:1080/mockserver/expectation
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "httpRequest": {
+          "method": "GET",
+          "path": "/api/indirizzi/verifica",
+          "queryStringParameters": {
+            "cap": [
+              "99999"
+            ]
+          }
+        },
+        "httpResponse": {
+          "statusCode": 500,
+          "headers": {
+            "Content-Type": [
+              "application/json"
+            ]
+          },
+          "body": {
+            "errore": "Servizio temporaneamente non disponibile"
+          }
+        }
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

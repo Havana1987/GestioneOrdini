@@ -1,0 +1,29 @@
+info:
+  name: Crea ordine 5 - Non consentito
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: http://localhost:8080/api/ordini
+  body:
+    type: json
+    data: |-
+      {
+        "clienteId": 1,
+        "prodotti": [
+          { "prodottoId": 1, "quantita": 1 },
+          { "prodottoId": 2, "quantita": 3 }
+        ]
+      }
+  auth:
+    type: basic
+    username: "{{usernameUser1}}"
+    password: "{{passwordUser1}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

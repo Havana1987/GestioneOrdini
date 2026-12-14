@@ -1,0 +1,29 @@
+info:
+  name: Crea prodotto 1
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8080/api/prodotti
+  body:
+    type: json
+    data: |-
+      {
+        "codice": "PROD-001",
+        "nome": "Iphone 16",
+        "descrizione": "Iphone 16 Pro 512GB Titanio",
+        "prezzo": 558,
+        "disponibile": true
+      }
+  auth:
+    type: basic
+    username: "{{usernameAdmin}}"
+    password: "{{passwordAdmin}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

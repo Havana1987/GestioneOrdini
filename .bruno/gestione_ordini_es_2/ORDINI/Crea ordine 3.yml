@@ -1,0 +1,28 @@
+info:
+  name: Crea ordine 3
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: http://localhost:8080/api/ordini
+  body:
+    type: json
+    data: |-
+      {
+        "clienteId": 3,
+        "prodotti": [
+          { "prodottoId": 1, "quantita": 10 }
+        ]
+      }
+  auth:
+    type: basic
+    username: "{{usernameUser2}}"
+    password: "{{passwordUser2}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

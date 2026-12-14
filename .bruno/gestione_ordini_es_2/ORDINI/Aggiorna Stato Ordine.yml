@@ -1,0 +1,25 @@
+info:
+  name: Aggiorna Stato Ordine
+  type: http
+  seq: 10
+
+http:
+  method: PATCH
+  url: http://localhost:8080/api/admin/ordini/1/stato
+  body:
+    type: json
+    data: |-
+      {
+        "stato": "ANNULLATO"
+      }
+  auth:
+    type: basic
+    username: "{{usernameAdmin}}"
+    password: "{{passwordAdmin}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,58 @@
+{
+  "name": "DEV",
+  "variables": [
+    {
+      "name": "usernameUser1",
+      "value": "stefano.rossi@abc.com",
+      "type": "text",
+      "enabled": true,
+      "secret": false,
+      "description": "username del cliente profilato come user 1"
+    },
+    {
+      "name": "passwordUser1",
+      "value": "password456",
+      "type": "text",
+      "enabled": true,
+      "secret": false,
+      "description": "pw del cliente profilato come user 1"
+    },
+    {
+      "name": "usernameAdmin",
+      "value": "stefano.bianchi@abc.com",
+      "type": "text",
+      "enabled": true,
+      "secret": false,
+      "description": "username del cliente profilato come admin"
+    },
+    {
+      "name": "passwordAdmin",
+      "value": "password123",
+      "type": "text",
+      "enabled": true,
+      "secret": false,
+      "description": "pw del cliente profilato come admin"
+    },
+    {
+      "name": "usernameUser2",
+      "value": "stefano.verdi@abc.com",
+      "type": "text",
+      "enabled": true,
+      "secret": false,
+      "description": "username del cliente profilato come user 2"
+    },
+    {
+      "name": "passwordUser2",
+      "value": "password789",
+      "type": "text",
+      "enabled": true,
+      "secret": false,
+      "description": "pw del cliente profilato come user 2"
+    }
+  ],
+  "info": {
+    "type": "bruno-environment",
+    "exportedAt": "2026-12-14T17:49:26.061Z",
+    "exportedUsing": "Bruno/v4.4.0"
+  }
+}

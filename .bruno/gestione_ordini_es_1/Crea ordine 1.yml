@@ -1,0 +1,31 @@
+info:
+  name: Crea ordine 1
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8080/api/ordini
+  body:
+    type: json
+    data: |-
+      {
+        "nomeCliente": "Stefano",
+        "cognomeCliente": "Bianchi",
+        "emailCliente": "stefano.bianchi@abc.com",
+        "telefonoCliente": "02 80274568",
+        "indirizzoSpedizione": "Via Dei Tigli, 15",
+        "cittaSpedizione": "Milano",
+        "cap": "20100",
+        "prodotto": "Iphone 16",
+        "quantita": 2,
+        "prezzoUnitario": 558
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

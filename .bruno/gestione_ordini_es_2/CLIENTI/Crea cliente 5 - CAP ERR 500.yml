@@ -1,0 +1,31 @@
+info:
+  name: Crea cliente 5 - CAP ERR 500
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: http://localhost:8080/api/clienti
+  body:
+    type: json
+    data: |-
+      {
+        "nome": "Stefano",
+        "cognome": "Viola",
+        "email": "stefano.viola@abc.com",
+        "telefono": "02 80274581",
+        "indirizzo": "Via Dei Gelsomini, 97",
+        "citta": "Milano",
+        "cap": "99999"
+      }
+  auth:
+    type: basic
+    username: "{{usernameUser1}}"
+    password: "{{passwordUser1}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

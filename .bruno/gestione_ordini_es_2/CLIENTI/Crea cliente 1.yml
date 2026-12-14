@@ -1,0 +1,31 @@
+info:
+  name: Crea cliente 1
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8080/api/clienti
+  body:
+    type: json
+    data: |-
+      {
+        "nome": "Stefano",
+        "cognome": "Bianchi",
+        "email": "stefano.bianchi@abc.com",
+        "telefono": "02 80274568",
+        "indirizzo": "Via Dei Tigli, 25",
+        "citta": "Milano",
+        "cap": "20100"
+      }
+  auth:
+    type: basic
+    username: "{{usernameAdmin}}"
+    password: "{{passwordAdmin}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

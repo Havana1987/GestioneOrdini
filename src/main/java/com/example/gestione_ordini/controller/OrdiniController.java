@@ -11,6 +11,8 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Positive;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestBody;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -21,19 +23,21 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.file.AccessDeniedException;
 import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
 @Validated
-@RequestMapping("/api/ordini")
+@RequestMapping("/api")
 @Tag(name = "Ordini", description = "Creazione, ricerca e aggiornamento dello stato degli ordini")
 public class OrdiniController {
 
     private final OrdineService service;
 
-    @PostMapping
+    @PostMapping("/ordini")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @Operation(summary = "Crea un nuovo ordine", description = "Effettua validazione dei dati di input e " +
             "prende in input tutti i dati tranne id, codiceOrdine, dataOrdine, " +
             "totale e stato in quanto generati in automatico dall'applicazione.")
@@ -78,11 +82,12 @@ public class OrdiniController {
                     }
             )
     )
-    public OrdineResponse createOrder(@Valid @RequestBody OrdineRequest order) {
+    public OrdineResponse createOrder(@Valid @RequestBody OrdineRequest order) throws AccessDeniedException {
         return service.createOrdine(order);
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/ordini/{id}")
+    @PreAuthorize("@orderSecurity.canAccessOrder(#id, authentication)")
     @Operation(summary = "Dettaglio di un ordine",
             description = "Viene estratto l'ordine corrispondente all'id indicato.")
     @ApiResponse(responseCode = "200", description = "Ordine trovato")
@@ -96,7 +101,8 @@ public class OrdiniController {
         return service.getOrdineById(id);
     }
 
-    @GetMapping
+    @GetMapping("/ordini")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Lista degli ordini", description = "Può restituire: \n" +
             "1) Una lista vuota se non sono presenti risultati; \n" +
             "2) La lista di tutti gli ordini se il filtro 'stato' non è valorizzato; \n" +
@@ -111,7 +117,8 @@ public class OrdiniController {
         return service.getOrders(stato);
     }
 
-    @PatchMapping("/{id}/stato")
+    @PatchMapping("/ordini/{id}/stato")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Effettua l'aggiornamento dello stato di un ordine", description = "Cambi di stato ammessi: RICEVUTO → IN_LAVORAZIONE/ANNULLATO; "
                     + "IN_LAVORAZIONE → SPEDITO/ANNULLATO. SPEDITO e ANNULLATO sono stati finali.")
     @ApiResponse(responseCode = "200", description = "Stato aggiornato")
@@ -131,18 +138,27 @@ public class OrdiniController {
         return service.updateOrderStatus(id, orderRequest);
     }
 
-    @GetMapping("/statistiche/stato")
+    @GetMapping("/ordini/statistiche/stato")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Numero di ordini per stato", description = "Conta gli ordini classificandoli per stato.")
     @ApiResponse(responseCode = "200", description = "Lista di oggetti {stato, conteggio}")
     public List<StatisticheDTO> getStatistichePerStato(){
         return service.statistiche();
     }
 
-    @GetMapping("/clienti/{clienteId}")
+    @GetMapping("/ordini/clienti/{clienteId}")
+    @PreAuthorize("@orderSecurity.canAccessCliente(#clienteId, authentication)")
     @Operation(summary = "Ordini di un cliente",
             description = "Lista degli ordini effettuati dal cliente corrispondente all'id indicato.")
     public List<OrdineResponse> getListaOrdiniCliente(@PathVariable("clienteId") @Positive Long clienteId) {
         return service.getOrdiniByClienteId(clienteId);
+    }
+
+    @GetMapping("/user/ordini")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public List<OrdineResponse> getMieiOrdini(Authentication authentication, @Valid @RequestParam(required = false) Stato stato) {
+        String username = authentication.getName();
+        return service.findOrdiniByUsername(username, stato);
     }
 
 

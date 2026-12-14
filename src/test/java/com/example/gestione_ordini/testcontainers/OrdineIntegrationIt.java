@@ -24,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
+import java.nio.file.AccessDeniedException;
 import java.util.List;
 
 public class OrdineIntegrationIt extends AbstractIntegrationTest{
@@ -70,7 +71,7 @@ public class OrdineIntegrationIt extends AbstractIntegrationTest{
     @Test
     @Transactional
     @DisplayName("3. Ordine con più righe, relazioni, calcolo totale e storico MongoDB")
-    void flussoCompletoOrdineEStorico() {
+    void flussoCompletoOrdineEStorico() throws AccessDeniedException {
         ClienteEntity cliente = new ClienteEntity();
         setDatiCliente(cliente, "Stefano", "Rossi", "stefano.rossi@abc.com", "0260845322", "Via Dei Tulipani, 78", "Milano", "20100");
         clienteRepository.save(cliente);

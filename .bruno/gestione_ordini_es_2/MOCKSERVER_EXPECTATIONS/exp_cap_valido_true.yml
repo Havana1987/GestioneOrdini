@@ -1,0 +1,46 @@
+info:
+  name: exp_cap_valido_true
+  type: http
+  seq: 1
+
+http:
+  method: PUT
+  url: http://localhost:1080/mockserver/expectation
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "httpRequest": {
+          "method": "GET",
+          "path": "/api/indirizzi/verifica",
+          "queryStringParameters": {
+            "cap": [
+              "20100"
+            ]
+          }
+        },
+        "httpResponse": {
+          "statusCode": 200,
+          "headers": {
+            "Content-Type": [
+              "application/json"
+            ]
+          },
+          "body": {
+            "cap": "20100",
+            "comune": "Milano",
+            "valido": true
+          }
+        }
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

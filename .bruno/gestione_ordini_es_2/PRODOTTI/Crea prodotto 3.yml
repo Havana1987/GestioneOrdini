@@ -1,0 +1,29 @@
+info:
+  name: Crea prodotto 3
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: http://localhost:8080/api/prodotti
+  body:
+    type: json
+    data: |-
+      {
+        "codice": "PROD-003",
+        "nome": "Smartwatch",
+        "descrizione": "Smartwatch Samsung S-500",
+        "prezzo": 259,
+        "disponibile": false
+      }
+  auth:
+    type: basic
+    username: "{{usernameAdmin}}"
+    password: "{{passwordAdmin}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,19 @@
+info:
+  name: Trova Ordine
+  type: http
+  seq: 12
+
+http:
+  method: GET
+  url: http://localhost:8080/api/ordini/3
+  auth:
+    type: basic
+    username: "{{usernameUser2}}"
+    password: "{{passwordUser2}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

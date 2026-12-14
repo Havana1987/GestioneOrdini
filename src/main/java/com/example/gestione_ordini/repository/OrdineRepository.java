@@ -12,8 +12,9 @@ import java.util.List;
 
 public interface OrdineRepository extends JpaRepository<OrdineEntity, Long> {
 
-//    @Query("SELECT o FROM OrdineEntity o WHERE o.stato = :stato")
-//    List<OrdineEntity> findByStatus(@Param("stato") Stato stato);
+
+    @EntityGraph(attributePaths = {"cliente", "righeOrdine", "righeOrdine.prodotto"})
+    List<OrdineEntity> findByClienteEmailIgnoreCaseOrderByDataOrdineDesc(String email, Stato stato);
 
     List<OrdineEntity> findByStato(Stato stato);
 

@@ -1,0 +1,23 @@
+info:
+  name: Aggiungi utente 3
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: http://localhost:8080/api/auth/register
+  body:
+    type: json
+    data: |-
+      {
+        "username": "stefano.verdi@abc.com",
+        "password": "password789"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

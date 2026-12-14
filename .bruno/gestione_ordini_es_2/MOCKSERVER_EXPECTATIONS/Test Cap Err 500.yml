@@ -1,0 +1,20 @@
+info:
+  name: Test Cap Err 500
+  type: http
+  seq: 7
+
+http:
+  method: get
+  url: http://localhost:1080/api/indirizzi/verifica?cap=99999
+  params:
+    - name: cap
+      value: "99999"
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

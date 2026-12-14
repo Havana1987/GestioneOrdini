@@ -1,0 +1,20 @@
+info:
+  name: Test Cap Timeout
+  type: http
+  seq: 8
+
+http:
+  method: get
+  url: http://localhost:1080/api/indirizzi/verifica?cap=88888
+  params:
+    - name: cap
+      value: "88888"
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: false
+  timeout: 5000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,31 @@
+info:
+  name: Crea cliente 6 - CAP TIMEOUT
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: http://localhost:8080/api/clienti
+  body:
+    type: json
+    data: |-
+      {
+        "nome": "Stefano",
+        "cognome": "Giallini",
+        "email": "stefano.giallini@abc.com",
+        "telefono": "02 80274582",
+        "indirizzo": "Via Dei Gigli, 296",
+        "citta": "Milano",
+        "cap": "88888"
+      }
+  auth:
+    type: basic
+    username: "{{usernameUser2}}"
+    password: "{{passwordUser2}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

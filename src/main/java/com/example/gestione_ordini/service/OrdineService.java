@@ -1,5 +1,6 @@
 package com.example.gestione_ordini.service;
 
+import com.example.gestione_ordini.exceptions.AccessDeniedException;
 import com.example.gestione_ordini.exceptions.ItemNotFoundException;
 import com.example.gestione_ordini.exceptions.ResourceConflictException;
 import com.example.gestione_ordini.mapper.OrdineHistoryMapper;
@@ -19,10 +20,13 @@ import com.example.gestione_ordini.service.dto.ProdottoPerOrdineRequestDto;
 import com.example.gestione_ordini.service.dto.StatisticheDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.example.gestione_ordini.model.enums.Stato.*;
@@ -44,12 +48,25 @@ public class OrdineService {
     private final OrdineHistoryMapper ordineHistoryMapper;
 
     @Transactional
-    public OrdineResponse createOrdine(OrdineRequest ordineRequestDto){
-        OrdineEntity ordine = ordineMapper.toEntity(ordineRequestDto);
-        ordine.setCodiceOrdine(generaCodiceOrdine());
+    public OrdineResponse createOrdine(OrdineRequest ordineRequestDto) {
 
         ClienteEntity cliente = clienteRepository.findById(ordineRequestDto.getClienteId())
                 .orElseThrow(() -> new ItemNotFoundException("Cliente " + ordineRequestDto.getClienteId() + " not found"));
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isAdmin = auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        if (!isAdmin) {
+            String ownerUsername = cliente.getEmail();
+            if (!ownerUsername.equals(auth.getName())) {
+                throw new AccessDeniedException("Non puoi creare ordini per un altro cliente");
+            }
+        }
+
+        OrdineEntity ordine = ordineMapper.toEntity(ordineRequestDto);
+        ordine.setCodiceOrdine(generaCodiceOrdine());
+
         ordine.setCliente(cliente);
 
         double totaleOrdine = 0.0;
@@ -76,7 +93,9 @@ public class OrdineService {
 
         OrdineEntity saved = ordineRepository.saveAndFlush(ordine);
 
-        OrdineHistoryRequest storicoRequest = ordineHistoryRequest(saved.getId(), saved.getCodiceOrdine(), "", Operazione.CREAZIONE, null, null, "Creazione dell'ordine", LocalDateTime.now());
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+
+        OrdineHistoryRequest storicoRequest = ordineHistoryRequest(saved.getId(), saved.getCodiceOrdine(), username, Operazione.CREAZIONE, null, null, "Creazione dell'ordine", LocalDateTime.now());
         ordineHistoryRepository.save(ordineHistoryMapper.toOrdineHistory(storicoRequest));
         return ordineMapper.toResponse(saved);
     }
@@ -99,6 +118,7 @@ public class OrdineService {
         return ordineMapper.toDtoList(ordini);
     }
 
+    @Transactional
     public OrdineResponse updateOrderStatus(Long id, AggiornaStatoOrdineRequest newOrder) {
         OrdineEntity order = findOrder(id);
 
@@ -112,7 +132,9 @@ public class OrdineService {
 
         String descrizione = "Modifica dello stato dell'ordine " + order.getCodiceOrdine() + " da " + vecchioStato + " a " + order.getStato();
 
-        OrdineHistoryRequest storicoRequest = ordineHistoryRequest(updatedOrder.getId(), updatedOrder.getCodiceOrdine(), "", !order.getStato().equals(ANNULLATO) ? Operazione.CAMBIO_STATO : Operazione.ANNULLAMENTO, vecchioStato, order.getStato(), descrizione, LocalDateTime.now());
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+
+        OrdineHistoryRequest storicoRequest = ordineHistoryRequest(updatedOrder.getId(), updatedOrder.getCodiceOrdine(), username, !order.getStato().equals(ANNULLATO) ? Operazione.CAMBIO_STATO : Operazione.ANNULLAMENTO, vecchioStato, order.getStato(), descrizione, LocalDateTime.now());
         ordineHistoryRepository.save(ordineHistoryMapper.toOrdineHistory(storicoRequest));
 
         return updatedOrder;
@@ -126,6 +148,16 @@ public class OrdineService {
         List<OrdineEntity> ordiniCliente = ordineRepository.findByClienteId(clienteId);
 
         return ordineMapper.toDtoList(ordiniCliente);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrdineResponse> findOrdiniByUsername(String username, Stato stato) {
+
+        return ordineRepository.findByClienteEmailIgnoreCaseOrderByDataOrdineDesc(username, stato)
+                .stream()
+                .filter(ordine -> stato == null || ordine.getStato().equals(stato))
+                .map(ordineMapper::toResponse)
+                .toList();
     }
 
     private String generaCodiceOrdine() {

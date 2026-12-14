@@ -1,0 +1,31 @@
+info:
+  name: Crea cliente 4 - CAP NON VALIDO
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: http://localhost:8080/api/clienti
+  body:
+    type: json
+    data: |-
+      {
+        "nome": "Stefano",
+        "cognome": "Azzurri",
+        "email": "stefano.azzurri@abc.com",
+        "telefono": "02 80274580",
+        "indirizzo": "Via Dei Ciclamini, 87",
+        "citta": "Milano",
+        "cap": "00000"
+      }
+  auth:
+    type: basic
+    username: "{{usernameAdmin}}"
+    password: "{{passwordAdmin}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
