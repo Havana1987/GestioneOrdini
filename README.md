@@ -14,7 +14,7 @@ stessi in un apposito database per lo storico.
 ```bash
 1) creare il database lanciando il comando seguente:
     docker exec -it spring-course-faviana-db-1 psql -U admin -d local_db -c "CREATE DATABASE local_db_ordini_flyway;"
-2) eseguire il RUN disponibile nel progetto
+2) eseguire la configurazione "DEV" disponibile nel progetto
 3) con l'applicazione in running, all'indirizzo "http://localhost:8080/swagger-ui/index.html" è possibile consultare
     la documentazione relativa alle api implementate, trovando per ciascuna di esse:
     - l'endpoint
