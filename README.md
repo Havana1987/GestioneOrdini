@@ -24,7 +24,7 @@ stessi in un apposito database per lo storico.
     - gli esempi di errori nei quali si può incorrere eseguendo delle chiamate alle api implementate
 4) aprire un programma per la consultazione del database (per esempio dbeaver) e
    configurare una nuova connessione al database con i parametri che seguono:
-    - Connetti tramite: URL
+    - Connetti tramite i seguenti parametri:
     - URL: jdbc:postgresql://localhost:5433/local_db_ordini_flyway
     - Nome Utente: admin
     - Password: admin
